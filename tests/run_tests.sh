@@ -128,13 +128,36 @@ check_example examples/Tobe.sh "To be, or not to be: that is the question."
 check_example examples/OhTiempo.sh "Oh tiempo tus piramides."
 check_example examples/Alltheworld.sh "All the world's a stage,"
 
-echo "== BEST mode =="
+# Same as roundtrip, but with -b (BEST mode).
+roundtrip_best() {
+    local phrase="$1" n="$2"
+    local out cmd
+    out="$(./BabelSearch.sh -b "$phrase" 2>/dev/null)" || return 1
+    cmd="$(printf '%s\n' "$out" | sed -n 's/^Command: //p')"
+    [ -n "$cmd" ] || return 1
+    eval "$cmd" | tr -d '\n' | tail -c "$n"
+}
 
-# BEST=1 keeps scanning after the first hit and reports the encoding that
-# occurs earliest in Pi, measured in bits across bases. For these short
-# phrases the first hit already is the earliest possible encoding.
-check "BEST search 'Hi'" "Hi" "$(BEST=1 roundtrip 'Hi' 2)"
-check "BEST search 'aa'" "aa" "$(BEST=1 roundtrip 'aa' 2)"
+echo "== BEST mode (-b|--best) =="
+
+# -b keeps scanning after the first hit (descending) and reports the
+# encoding that occurs earliest in Pi, measured in bits across bases.
+# For these short phrases the earliest encoding is in the smallest base.
+check "BEST search 'Hi' (-b)" "Hi" "$(roundtrip_best 'Hi' 2)"
+check "BEST search 'aa' (-b)" "aa" "$(roundtrip_best 'aa' 2)"
+check "-b flag and BEST=1 env agree" \
+    "$(./BabelSearch.sh -b 'Hi' 2>/dev/null)" \
+    "$(BEST=1 ./BabelSearch.sh 'Hi' 2>/dev/null)"
+
+echo "== options =="
+
+# -d/--digits and -m/--max must not change the reported hit when the
+# default horizon already covers it.
+check "-d/-m options preserve the result" \
+    "$(./BabelSearch.sh -d 200000 -m 50 'Hi Mauro' 2>/dev/null | grep -E '^(Digits|Base|Key)')" \
+    "$(./BabelSearch.sh 'Hi Mauro' 2>/dev/null | grep -E '^(Digits|Base|Key)')"
+check "unknown option exits nonzero with usage" "1" \
+    "$(./BabelSearch.sh --nope hi >/dev/null 2>&1; echo $?)"
 
 echo "== failure handling =="
 

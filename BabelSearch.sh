@@ -4,36 +4,70 @@
 # Emits the base, digit offset, key and a ready-to-run command that
 # reproduces the phrase from the digits of Pi.
 #
-# Environment overrides:
+# Usage:
+#   BabelSearch.sh [-b|--best] [-d|--digits <n>] [-m|--max <n>] <phrase>
+#
+# Options (like-named environment variables kept as fallbacks):
 #   DIGITS  number of digits of Pi to search (default 1000000)
 #   MAX     maximum numerical base to try    (default 62)
-#   BEST    when set to 1, after the first hit keep scanning the remaining
-#           bases and report the encoding that occurs earliest in Pi.
-#           Digit counts are not comparable across bases (a digit in base b
-#           is worth log2(b) bits), so "earliest" is measured in bits: a hit
-#           ending at digit d in base b sits d*log2(b) bits into Pi. Bit
-#           equivalence turns the current best into a per-base digit
-#           horizon, best_bits/log2(n): only windows ending before it can
-#           win. Bases above the first hit are always checked, since a
-#           first appearance can very well happen at a bigger base, out of
-#           chance. Bases below it were already scanned up to DIGITS with
-#           no hit, so they need extending only when their horizon exceeds
-#           DIGITS (a window straddling the old end of the stream and
-#           completing in the extension is found by the full re-scan).
+#   BEST    when set (or -b|--best given), after the first hit keep scanning
+#           the remaining bases and report the encoding that occurs
+#           earliest in Pi. Digit counts are not comparable across bases
+#           (a digit in base b is worth log2(b) bits), so "earliest" is
+#           measured in bits: a hit ending at digit d in base b sits
+#           d*log2(b) bits into Pi. Bit equivalence turns the current best
+#           into a per-base digit horizon, best_bits/log2(n): only windows
+#           ending before it can win. Bases above the first hit are always
+#           checked, since a first appearance can very well happen at a
+#           bigger base, out of chance. Bases below it were already scanned
+#           up to DIGITS with no hit, so they need extending only when
+#           their horizon exceeds DIGITS (a window straddling the old end
+#           of the stream and completing in the extension is found by the
+#           full re-scan).
 
 # Run from the directory containing this script, so that ./Babel.pl,
 # ./pi.sh, ./pi and ./tr.py resolve correctly.
 cd "$(dirname "$0")" || exit 1
 
-PHRASE="$*"
-[ -z "$PHRASE" ] && echo "Usage: $0 <phrase>" && exit 1
-
-# Number of digits to search for
+# Options (like-named environment variables kept as fallbacks)
 DIGITS="${DIGITS:-1000000}"
-# Max numerical base to search
 MAX="${MAX:-62}"
-# Report the earliest-in-Pi (bit-wise) encoding across all bases
 BEST="${BEST:-0}"
+
+usage() {
+    echo "Usage: $0 [-b|--best] [-d|--digits <n>] [-m|--max <n>] <phrase>" >&2
+    echo "  -b, --best          scan all bases and report the encoding occurring" >&2
+    echo "                      earliest in Pi, measured in bits across bases" >&2
+    echo "  -d, --digits <n>    number of digits of Pi to search (default 1000000)" >&2
+    echo "  -m, --max <n>       maximum numerical base to try (default 62)" >&2
+}
+
+numeric() { # numeric <value>: true if a positive integer
+    case "$1" in ''|*[!0-9]*) return 1 ;; *) return 0 ;; esac
+}
+
+while [ $# -gt 0 ]
+do
+    case "$1" in
+        -b|--best) BEST=1 ;;
+        -d|--digits) [ $# -ge 2 ] || { usage; exit 1; }; shift; DIGITS="$1" ;;
+        --digits=*) DIGITS="${1#*=}" ;;
+        -m|--max) [ $# -ge 2 ] || { usage; exit 1; }; shift; MAX="$1" ;;
+        --max=*) MAX="${1#*=}" ;;
+        --) shift; break ;;
+        -*) usage; exit 1 ;;
+        *) break ;;
+    esac
+    shift
+done
+
+PHRASE="$*"
+[ -z "$PHRASE" ] && { usage; exit 1; }
+
+numeric "$DIGITS" || { echo "error: --digits expects a positive integer" >&2; exit 1; }
+numeric "$MAX" || { echo "error: --max expects a positive integer" >&2; exit 1; }
+[ "$MAX" -gt 62 ] && { echo "error: --max cannot exceed 62 (the pi utility's limit)" >&2; exit 1; }
+[ "$MAX" -lt 2 ] && { echo "error: --max cannot be smaller than 2" >&2; exit 1; }
 
 # Min numerical base to search: the number of distinct characters in the
 # phrase, clamped to the minimum base supported by ./pi (2)

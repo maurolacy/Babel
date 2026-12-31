@@ -17,14 +17,15 @@ Inspired by Jorge Luis Borges's [[1]] short story, "_La Biblioteca de Babel_". [
     $ ./BabelSearch.sh <phrase> # Search for 'phrase' in the digits of Pi
     $ pi <digits> <base> | tr <table> # Uses BabelSearch.sh reported values to generate output
 
-`BabelSearch.sh` can be invoked from any directory, and its search depth can be
-tuned through the environment:
+`BabelSearch.sh` can be invoked from any directory, and takes options
+(the like-named environment variables still work as defaults):
 
-    $ DIGITS=10000000 ./BabelSearch.sh <phrase> # search more digits of Pi
-    $ MAX=36 ./BabelSearch.sh <phrase>          # limit the highest base tried
-    $ BEST=1 ./BabelSearch.sh <phrase>          # keep scanning after the first hit and
-                                                # report the encoding occurring earliest
-                                                # in Pi, measured in bits across bases
+    $ ./BabelSearch.sh <phrase>                 # scan bases ascending, stop at the first hit
+    $ ./BabelSearch.sh -d 10000000 <phrase>     # search more digits of Pi
+    $ ./BabelSearch.sh -m 36 <phrase>           # limit the highest base tried
+    $ ./BabelSearch.sh -b <phrase>              # keep scanning after the first hit and report
+                                                # the encoding occurring earliest in Pi,
+                                                # measured in bits across bases
 
 ## Examples
 ### Ex. 1
