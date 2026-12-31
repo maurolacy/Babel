@@ -10,27 +10,33 @@ for ( $k=0; $k < @P ; $k++ ) {
 	$P{$P[$k]} .= "$k";
 }
 
-#$l = scalar keys %P;
-#if ( $l > 10 ) {
-#	print "More than 10 letters($l). Exiting\n";
-#	exit 1;
-#}
+$s = '';
 
 print 's/.*?(.)';
 
 for ( $k=1; $k < @P; $k++ ) {
-    print '(?!';
+    # exclude the digits already bound to *different* characters:
+    # digits mapping to the same character are allowed to repeat
     $f=1;
     for ($h=0; $h < $k ; $h++ ) {
         $i=$h+1;
         if ( $P[$h] ne $P[$k]) {
-            print "|" if ($f == 0);
+            if ($f) {
+                print '(?!';
+                $f=0;
+            } else {
+                print '|';
+            }
             print "\\$i";
-            $f=0;
         }
     }
+    if (!$f) {
+        print ')';
+    }
+    # else: every previous char equals the current one, so there is
+    # nothing to exclude (an empty (?!) would never match)
     $s .= "\$$i";
-    print ')(.)';
+    print '(.)';
 }
 $i++;
 print ".*/$s\$$i/\n";
