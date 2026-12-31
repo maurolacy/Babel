@@ -27,7 +27,8 @@ Inspired by Jorge Luis Borges's [[1]] short story, "_La Biblioteca de Babel_". [
                                                 # report the encoding occurring earliest in
                                                 # Pi, measured in bits across bases
     $ ./BabelSearch.sh -s <phrase>              # search only the base matching the phrase's
-                                                # number of unique symbols (overrides --max)
+                                                # number of unique symbols (overrides --max;
+                                                # digit horizon scaled to match bit coverage)
 
 ## Examples
 ### Ex. 1

@@ -44,7 +44,9 @@ usage() {
     echo "  -d, --digits <n>    number of digits of Pi to search (default 1000000)" >&2
     echo "  -m, --max <n>       maximum numerical base to try (default 62)" >&2
     echo "  -s, --strict        search only the base matching the number of unique" >&2
-    echo "                      symbols in the phrase (overrides --max)" >&2
+    echo "                      symbols in the phrase (overrides --max); its digit" >&2
+    echo "                      horizon is scaled up to match the bit coverage of" >&2
+    echo "                      the densest base in the original range" >&2
 }
 
 numeric() { # numeric <value>: true if a positive integer
@@ -81,8 +83,15 @@ MIN=`echo -n "$PHRASE" | sed 's/\(.\)/\1\n/g' | sort -u | wc -l | tr -d ' '`
 [ "$MIN" -lt 2 ] && MIN=2
 
 # Strict mode: only the minimal base, i.e. the number of unique symbols in
-# the phrase -- no representation redundancy (overrides --max)
-[ "$STRICT" = "1" ] && MAX="$MIN"
+# the phrase -- no representation redundancy (overrides --max). Digits are
+# worth log2(base) bits, so the minimal base gets a proportionally larger
+# digit horizon, matching the bit coverage of a full scan of the densest
+# base in the original range.
+if [ "$STRICT" = "1" ]; then
+    DIGITS=`awk -v d="$DIGITS" -v bmax="$MAX" -v bmin="$MIN" \
+        'BEGIN { f = log(bmax)/log(bmin); if (f < 1) f = 1; printf "%d", int(d*f) + 1 }'`
+    MAX="$MIN"
+fi
 
 # Phrase length: every matching window spans exactly this many digits
 LEN=`echo -n "$PHRASE" | wc -c | tr -d ' '`

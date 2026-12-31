@@ -168,7 +168,7 @@ check "strict 'Hi Mauro' scans only base 8" "8" \
 check "strict + best in the minimal base" "379" \
     "$(./BabelSearch.sh -s -b 'Hi Mauro' 2>/dev/null | sed -n 's/^Digits : //p')"
 check "strict refuses redundancy (cebolla not in base 14)" \
-    "Phrase not found within 1000000 digits in any base from 14 to 14" \
+    "Phrase not found within 1563867 digits in any base from 14 to 14" \
     "$(./BabelSearch.sh -s 'como me gusta la cebolla cruda' 2>&1 >/dev/null)"
 
 echo "== failure handling =="
