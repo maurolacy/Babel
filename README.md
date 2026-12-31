@@ -17,6 +17,12 @@ Inspired by Jorge Luis Borges's [[1]] short story, "_La Biblioteca de Babel_". [
     $ ./BabelSearch.sh <phrase> # Search for 'phrase' in the digits of Pi
     $ pi <digits> <base> | tr <table> # Uses BabelSearch.sh reported values to generate output
 
+`BabelSearch.sh` can be invoked from any directory, and its search depth can be
+tuned through the environment:
+
+    $ DIGITS=10000000 ./BabelSearch.sh <phrase> # search more digits of Pi
+    $ MAX=36 ./BabelSearch.sh <phrase>          # limit the highest base tried
+
 ## Examples
 ### Ex. 1
 
@@ -83,6 +89,14 @@ Share a secret
     ...
     ...
     ...
+
+## Testing
+
+    $ tests/run_tests.sh # runs the regression suite (run `make` first)
+
+The suite checks the pi utility against known digits of Pi in several bases,
+the generated regexes and translation tables, and round-trips a few full
+searches, including the examples above.
 
 ## Applications
 
