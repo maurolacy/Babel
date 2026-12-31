@@ -23,9 +23,9 @@ Inspired by Jorge Luis Borges's [[1]] short story, "_La Biblioteca de Babel_". [
     $ ./BabelSearch.sh <phrase>                 # scan bases ascending, stop at the first hit
     $ ./BabelSearch.sh -d 10000000 <phrase>     # search more digits of Pi
     $ ./BabelSearch.sh -m 36 <phrase>           # limit the highest base tried
-    $ ./BabelSearch.sh -b <phrase>              # keep scanning after the first hit and report
-                                                # the encoding occurring earliest in Pi,
-                                                # measured in bits across bases
+    $ ./BabelSearch.sh -b <phrase>              # scan all bases, in descending order, and
+                                                # report the encoding occurring earliest in
+                                                # Pi, measured in bits across bases
 
 ## Examples
 ### Ex. 1

@@ -10,20 +10,21 @@
 # Options (like-named environment variables kept as fallbacks):
 #   DIGITS  number of digits of Pi to search (default 1000000)
 #   MAX     maximum numerical base to try    (default 62)
-#   BEST    when set (or -b|--best given), after the first hit keep scanning
-#           the remaining bases and report the encoding that occurs
-#           earliest in Pi. Digit counts are not comparable across bases
-#           (a digit in base b is worth log2(b) bits), so "earliest" is
-#           measured in bits: a hit ending at digit d in base b sits
-#           d*log2(b) bits into Pi. Bit equivalence turns the current best
-#           into a per-base digit horizon, best_bits/log2(n): only windows
-#           ending before it can win. Bases above the first hit are always
-#           checked, since a first appearance can very well happen at a
-#           bigger base, out of chance. Bases below it were already scanned
-#           up to DIGITS with no hit, so they need extending only when
-#           their horizon exceeds DIGITS (a window straddling the old end
-#           of the stream and completing in the extension is found by the
-#           full re-scan).
+#   BEST    same as -b|--best
+#
+# By default the bases are scanned in ascending order, stopping at the
+# first hit. With -b|--best, all bases are scanned, in descending order,
+# and the encoding that occurs earliest in Pi is reported. Digit counts
+# are not comparable across bases (a digit in base b is worth log2(b)
+# bits), so "earliest" is measured in bits: a hit ending at digit d in
+# base b sits d*log2(b) bits into Pi. Bit equivalence turns the current
+# best into a per-base digit horizon, best_bits/log2(n): only windows
+# ending before it can win. And since bigger bases are window-richer, a
+# first appearance can very well happen at a bigger base, out of chance.
+# Descending order usually nails a strong best on the very first full
+# scan, collapsing every other base's horizon right after. Bases smaller
+# than the current best's base may then need horizons past DIGITS; their
+# full re-scan also catches windows straddling any earlier scan's end.
 
 # Run from the directory containing this script, so that ./Babel.pl,
 # ./pi.sh, ./pi and ./tr.py resolve correctly.
@@ -125,45 +126,37 @@ record() { # record <base> <end-digit> <key>
     BEST_BITS=`bits_of "$2" "$1"`
 }
 
-# Phase 1: ascending scan for the first hit, full horizon
-for B in `seq "$MIN" "$MAX"`
-do
-    echo "$B"
-    RES=`search_base "$B" "$DIGITS"` && { record "$B" $RES; break; }
-done
-
-if [ -n "$BEST_BASE" ] && [ "$BEST" = "1" ]; then
-    # Phase 2: bigger bases. Only windows ending before best_bits/log2(B)
-    # can beat the current best, and chance alone makes them worth checking.
-    for B in `seq $((BEST_BASE + 1)) "$MAX"`
+if [ "$BEST" = "1" ]; then
+    # BEST mode: descending scan. Bigger bases are window-richer, so the
+    # first full scan usually lands a strong best right away, collapsing
+    # every other base's horizon. Bases smaller than the current best's
+    # base may need horizons past DIGITS: windows ending beyond DIGITS can
+    # still beat a best set at a much larger base, and the full re-scan
+    # also catches windows straddling that boundary.
+    for B in `seq "$MAX" -1 "$MIN"`
     do
-        H=`horizon_for "$BEST_BITS" "$B"`
-        [ "$H" -lt "$LEN" ] && continue
-        echo "$B (horizon $H)"
-        RES=`search_base "$B" "$H"` || continue
-        set -- $RES
-        BITS=`bits_of "$1" "$B"`
-        if better "$BITS" "$BEST_BITS"
-        then
-            record "$B" "$1" "$2"
+        if [ -z "$BEST_BASE" ]; then
+            echo "$B"
+            RES=`search_base "$B" "$DIGITS"` && record "$B" $RES
+        else
+            H=`horizon_for "$BEST_BITS" "$B"`
+            [ "$H" -lt "$LEN" ] && continue
+            echo "$B (horizon $H)"
+            RES=`search_base "$B" "$H"` || continue
+            set -- $RES
+            BITS=`bits_of "$1" "$B"`
+            if better "$BITS" "$BEST_BITS"
+            then
+                record "$B" "$1" "$2"
+            fi
         fi
     done
-
-    # Phase 3: smaller bases were already scanned to DIGITS with no hit,
-    # so they need extending only when their horizon goes past DIGITS.
-    for B in `seq "$MIN" $((BEST_BASE - 1))`
+else
+    # Quick mode: ascending scan, stop at the first hit (as always).
+    for B in `seq "$MIN" "$MAX"`
     do
-        H=`horizon_for "$BEST_BITS" "$B"`
-        [ "$H" -le "$DIGITS" ] && continue
-        [ "$H" -lt "$LEN" ] && continue
-        echo "$B (horizon $H)"
-        RES=`search_base "$B" "$H"` || continue
-        set -- $RES
-        BITS=`bits_of "$1" "$B"`
-        if better "$BITS" "$BEST_BITS"
-        then
-            record "$B" "$1" "$2"
-        fi
+        echo "$B"
+        RES=`search_base "$B" "$DIGITS"` && { record "$B" $RES; break; }
     done
 fi
 
