@@ -128,6 +128,14 @@ check_example examples/Tobe.sh "To be, or not to be: that is the question."
 check_example examples/OhTiempo.sh "Oh tiempo tus piramides."
 check_example examples/Alltheworld.sh "All the world's a stage,"
 
+echo "== BEST mode =="
+
+# BEST=1 keeps scanning after the first hit and reports the encoding that
+# occurs earliest in Pi, measured in bits across bases. For these short
+# phrases the first hit already is the earliest possible encoding.
+check "BEST search 'Hi'" "Hi" "$(BEST=1 roundtrip 'Hi' 2)"
+check "BEST search 'aa'" "aa" "$(BEST=1 roundtrip 'aa' 2)"
+
 echo "== failure handling =="
 
 out="$(MAX=3 DIGITS=100 ./BabelSearch.sh 'a phrase too long to be found' 2>&1 >/dev/null)"

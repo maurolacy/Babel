@@ -22,6 +22,9 @@ tuned through the environment:
 
     $ DIGITS=10000000 ./BabelSearch.sh <phrase> # search more digits of Pi
     $ MAX=36 ./BabelSearch.sh <phrase>          # limit the highest base tried
+    $ BEST=1 ./BabelSearch.sh <phrase>          # keep scanning after the first hit and
+                                                # report the encoding occurring earliest
+                                                # in Pi, measured in bits across bases
 
 ## Examples
 ### Ex. 1
