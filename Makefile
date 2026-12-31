@@ -30,4 +30,4 @@ install:
 uninstall:
 	$(RM) /usr/local/bin/pi
 
-.PHONY: all clean
+.PHONY: all clean install uninstall
