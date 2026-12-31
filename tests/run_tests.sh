@@ -159,6 +159,18 @@ check "-d/-m options preserve the result" \
 check "unknown option exits nonzero with usage" "1" \
     "$(./BabelSearch.sh --nope hi >/dev/null 2>&1; echo $?)"
 
+echo "== strict mode (-s|--strict) =="
+
+# -s searches only the base matching the number of unique symbols in the
+# phrase: no representation redundancy.
+check "strict 'Hi Mauro' scans only base 8" "8" \
+    "$(./BabelSearch.sh -s 'Hi Mauro' 2>/dev/null | sed -n 's/^Base   : //p')"
+check "strict + best in the minimal base" "379" \
+    "$(./BabelSearch.sh -s -b 'Hi Mauro' 2>/dev/null | sed -n 's/^Digits : //p')"
+check "strict refuses redundancy (cebolla not in base 14)" \
+    "Phrase not found within 1000000 digits in any base from 14 to 14" \
+    "$(./BabelSearch.sh -s 'como me gusta la cebolla cruda' 2>&1 >/dev/null)"
+
 echo "== failure handling =="
 
 out="$(MAX=3 DIGITS=100 ./BabelSearch.sh 'a phrase too long to be found' 2>&1 >/dev/null)"

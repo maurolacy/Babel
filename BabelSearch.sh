@@ -5,12 +5,13 @@
 # reproduces the phrase from the digits of Pi.
 #
 # Usage:
-#   BabelSearch.sh [-b|--best] [-d|--digits <n>] [-m|--max <n>] <phrase>
+#   BabelSearch.sh [-b|--best] [-d|--digits <n>] [-m|--max <n>] [-s|--strict] <phrase>
 #
 # Options (like-named environment variables kept as fallbacks):
 #   DIGITS  number of digits of Pi to search (default 1000000)
 #   MAX     maximum numerical base to try    (default 62)
 #   BEST    same as -b|--best
+#   STRICT  same as -s|--strict
 #
 # By default the bases are scanned in ascending order, stopping at the
 # first hit. With -b|--best, all bases are scanned, in descending order,
@@ -34,13 +35,16 @@ cd "$(dirname "$0")" || exit 1
 DIGITS="${DIGITS:-1000000}"
 MAX="${MAX:-62}"
 BEST="${BEST:-0}"
+STRICT="${STRICT:-0}"
 
 usage() {
-    echo "Usage: $0 [-b|--best] [-d|--digits <n>] [-m|--max <n>] <phrase>" >&2
+    echo "Usage: $0 [-b|--best] [-d|--digits <n>] [-m|--max <n>] [-s|--strict] <phrase>" >&2
     echo "  -b, --best          scan all bases and report the encoding occurring" >&2
     echo "                      earliest in Pi, measured in bits across bases" >&2
     echo "  -d, --digits <n>    number of digits of Pi to search (default 1000000)" >&2
     echo "  -m, --max <n>       maximum numerical base to try (default 62)" >&2
+    echo "  -s, --strict        search only the base matching the number of unique" >&2
+    echo "                      symbols in the phrase (overrides --max)" >&2
 }
 
 numeric() { # numeric <value>: true if a positive integer
@@ -55,6 +59,7 @@ do
         --digits=*) DIGITS="${1#*=}" ;;
         -m|--max) [ $# -ge 2 ] || { usage; exit 1; }; shift; MAX="$1" ;;
         --max=*) MAX="${1#*=}" ;;
+        -s|--strict) STRICT=1 ;;
         --) shift; break ;;
         -*) usage; exit 1 ;;
         *) break ;;
@@ -74,6 +79,10 @@ numeric "$MAX" || { echo "error: --max expects a positive integer" >&2; exit 1; 
 # phrase, clamped to the minimum base supported by ./pi (2)
 MIN=`echo -n "$PHRASE" | sed 's/\(.\)/\1\n/g' | sort -u | wc -l | tr -d ' '`
 [ "$MIN" -lt 2 ] && MIN=2
+
+# Strict mode: only the minimal base, i.e. the number of unique symbols in
+# the phrase -- no representation redundancy (overrides --max)
+[ "$STRICT" = "1" ] && MAX="$MIN"
 
 # Phrase length: every matching window spans exactly this many digits
 LEN=`echo -n "$PHRASE" | wc -c | tr -d ' '`
