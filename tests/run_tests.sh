@@ -112,6 +112,22 @@ check "search 'aa' (doubled first char)" "aa" "$(roundtrip 'aa' 2)"
 check "search 'Hello, world!'" "Hello, world!" "$(roundtrip 'Hello, world!' 13)"
 check "search 'Hi Mauro'" "Hi Mauro" "$(roundtrip 'Hi Mauro' 8)"
 
+echo "== examples =="
+
+# The example scripts are deterministic: a fixed digit offset and base,
+# so their decoded streams must always end with the expected phrase.
+check_example() {
+    local script="$1" phrase="$2"
+    local actual
+    actual="$("$script" 2>/dev/null | tr -d '\n' | tail -c "${#phrase}")"
+    check "example $(basename "$script")" "$phrase" "$actual"
+}
+
+check_example examples/Hello.sh "Hello, world!"
+check_example examples/Tobe.sh "To be, or not to be: that is the question."
+check_example examples/OhTiempo.sh "Oh tiempo tus piramides."
+check_example examples/Alltheworld.sh "All the world's a stage,"
+
 echo "== failure handling =="
 
 out="$(MAX=3 DIGITS=100 ./BabelSearch.sh 'a phrase too long to be found' 2>&1 >/dev/null)"
