@@ -3,11 +3,11 @@ CC = gcc
 CFLAGS = -O3
 LIBS = -lgmp -lm
 
-OS := $(shell uname -o)
+OS := $(shell uname -s)
 
 ifeq ($(OS),Darwin)
 	CFLAGS += -I/opt/homebrew/include
-	LDFLAGS += -L/opt/homebrew/lib
+	LDFLAGS = -L/opt/homebrew/lib
 endif
 
 
