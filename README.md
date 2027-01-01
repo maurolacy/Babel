@@ -97,6 +97,81 @@ Share a secret
     ...
     ...
 
+### Ex. 5
+Best mode: the same secret as Ex. 4, found much earlier in Pi
+
+    $ ./BabelSearch.sh -b 'como me gusta la cebolla cruda'
+    como me gusta la cebolla cruda
+    62
+    61 (horizon 666)
+    60 (horizon 669)
+    59 (horizon 672)
+    58 (horizon 228)
+    ...
+    14 (horizon 351)
+    Digits : 227
+    Base   : 59
+    Key    : hHXlTDwsBqtWov1cOKSr8guiTC697N
+    Command: ./pi 227 59 | tr 0-9A-Za-w 0l2345rdouAgcmEFGoIJcLMa\ PQRe\ UVtmYZabadeflcajkomnapub\ sl\ e
+    $ ./pi 227 59 | tr 0-9A-Za-w 0l2345rdouAgcmEFGoIJcLMa\ PQRe\ UVtmYZabadeflcajkomnapub\ sl\ e
+    ...
+    ...
+    ...
+    paIccomo me gusta la cebolla cruda
+    $ 
+
+Ex. 4 found this phrase by hand in base 32, at digit 184,145 -- and that is
+exactly what the default scan reports: it tries bases in ascending order and
+stops at the first hit. With `-b|--best`, the scan continues through every
+base, in descending order, and reports the encoding that occurs earliest in
+Pi. Since digit counts are not comparable across bases (a digit in base b is
+worth log2(b) bits), "earliest" is measured in bits: the Ex. 4 hit sits some
+920,725 bits into Pi, while the base 59 one found here sits only ~1,337 bits
+in -- almost 700 times earlier. The `(horizon N)` lines show the search depth
+computed for each remaining base from the best hit found so far: only windows
+ending before that can possibly do better.
+
+### Ex. 6
+Strict mode: no redundancy
+
+    $ ./BabelSearch.sh -s Borges
+    Borges
+    6
+    Perlre : s/.*?(.)(?!\1)(.)(?!\1|\2)(.)(?!\1|\2|\3)(.)(?!\1|\2|\3|\4)(.)(?!\1|\2|\3|\4|\5)(.).*/$1$2$3$4$5$6/
+    Digits : 21
+    Base   : 6
+    Key    : 410523
+    Command: ./pi 21 6 | tr 0-5 roesBg
+    $ ./pi 21 6 | tr 0-5 roesBg
+    ...
+    ...
+    ...
+    srgrssrrgoBogoeBorges
+    $ 
+
+`-s|--strict` searches only the base equal to the number of unique symbols in
+the phrase: the information-theoretic minimum, with no representation
+redundancy. It overrides `--max`, composes with `-b`, and -- to be fair to
+the sparser digits -- its digit horizon is scaled up by log2(max)/log2(min),
+so it covers the same number of bits a full scan of the densest base would.
+
+The trade-off is brutal, and quantifiable. In the strict base, every valid
+window must map the k unique symbols of the phrase injectively onto the k
+available digits -- a bijection -- so there are exactly k! valid encodings,
+and the expected first occurrence of any of them sits at depth k^L/k!, L
+being the phrase length. For "Borges" (k=6, L=6) that is 6^6/6! = 65 digits,
+and it is indeed found at digit 21. But every repeated character in the
+phrase multiplies that wait by k: the Ex. 4 phrase (k=14, L=30) works out to
+14^30/14! ~ 2.8e+23 digits. Not found in the first 1.5 million (the scaled
+horizon), nor in the first ten million, nor plausibly ever. Strict mode
+works for words; it fails for sentences, and the failure is a theorem.
+
+(Pedantic footnote: even strict mode keeps a k!-fold freedom -- which
+bijection gets used is decided after the match. Fixing a canonical
+digit-to-letter alphabet in advance would remove even that, pushing the
+depth to k^L. The Library of Babel contains every possible book; strict
+mode just agrees to search a single shelf.)
+
 ## Testing
 
     $ tests/run_tests.sh # runs the regression suite (run `make` first)
